@@ -1,0 +1,354 @@
+!***********************************************************************
+! TRNSYS Direct Air Carbon Capture (DAC) Control Logic Implementation
+! Advanced Control Strategies for Optimal DAC Operation
+!***********************************************************************
+
+! =====================================================================
+! CONTROL STRATEGY 1: Constant Operation Mode
+! Description: Maintains constant CO2 capture rate regardless of conditions
+! =====================================================================
+SUBROUTINE DAC_CONSTANT_CONTROL
+    ! Input parameters
+    REAL CO2_TARGET      ! Target CO2 capture rate (kg/s)
+    REAL AIR_FLOW_MAX    ! Maximum air flow rate (kg/s)
+    REAL SOLVENT_FLOW_MAX ! Maximum solvent flow rate (kg/s)
+    
+    ! Control outputs
+    REAL AIR_FLOW_CTRL   ! Air flow control signal (0-1)
+    REAL SOLVENT_CTRL    ! Solvent flow control signal (0-1)
+    REAL REGEN_CTRL      ! Regeneration control signal (0-1)
+    
+    ! Set constant operating conditions
+    AIR_FLOW_CTRL = 0.8   ! 80% of maximum air flow
+    SOLVENT_CTRL = 0.7    ! 70% of maximum solvent flow
+    REGEN_CTRL = 1.0      ! Continuous regeneration
+    
+END SUBROUTINE
+
+! =====================================================================
+! CONTROL STRATEGY 2: Variable Operation Mode  
+! Description: Adjusts operation based on ambient conditions and energy costs
+! =====================================================================
+SUBROUTINE DAC_VARIABLE_CONTROL
+    ! Input parameters
+    REAL AMBIENT_TEMP    ! Ambient temperature (°C)
+    REAL ENERGY_PRICE    ! Current energy price ($/kWh)
+    REAL CO2_PRICE       ! CO2 price ($/tonne)
+    REAL CO2_CURRENT     ! Current CO2 capture rate (kg/s)
+    REAL CO2_TARGET      ! Target CO2 capture rate (kg/s)
+    
+    ! Control outputs
+    REAL AIR_FLOW_CTRL   ! Air flow control signal (0-1)
+    REAL SOLVENT_CTRL    ! Solvent flow control signal (0-1)
+    REAL REGEN_CTRL      ! Regeneration control signal (0-1)
+    
+    ! Temperature-based adjustments
+    IF (AMBIENT_TEMP .LT. 0.0) THEN
+        ! Cold weather: reduce efficiency, increase energy input
+        AIR_FLOW_CTRL = 0.9
+        SOLVENT_CTRL = 0.8
+    ELSE IF (AMBIENT_TEMP .GT. 30.0) THEN
+        ! Hot weather: reduce performance to avoid overheating
+        AIR_FLOW_CTRL = 0.6
+        SOLVENT_CTRL = 0.5
+    ELSE
+        ! Normal operating conditions
+        AIR_FLOW_CTRL = 0.8
+        SOLVENT_CTRL = 0.7
+    END IF
+    
+    ! Energy price-based adjustments
+    IF (ENERGY_PRICE .GT. 0.15) THEN
+        ! High energy costs: reduce operation
+        AIR_FLOW_CTRL = AIR_FLOW_CTRL * 0.8
+        SOLVENT_CTRL = SOLVENT_CTRL * 0.8
+    END IF
+    
+    ! CO2 price-based adjustments
+    IF (CO2_PRICE .GT. 75.0) THEN
+        ! High CO2 price: maximize capture
+        AIR_FLOW_CTRL = MIN(1.0, AIR_FLOW_CTRL * 1.2)
+        SOLVENT_CTRL = MIN(1.0, SOLVENT_CTRL * 1.2)
+    END IF
+    
+    ! Regeneration control based on CO2 loading
+    IF (CO2_CURRENT .LT. CO2_TARGET * 0.8) THEN
+        REGEN_CTRL = 1.0  ! Full regeneration
+    ELSE
+        REGEN_CTRL = 0.5  ! Partial regeneration
+    END IF
+    
+END SUBROUTINE
+
+! =====================================================================
+! CONTROL STRATEGY 3: Optimized Operation Mode
+! Description: Advanced optimization considering multiple factors
+! =====================================================================
+SUBROUTINE DAC_OPTIMIZED_CONTROL
+    ! Input parameters
+    REAL AMBIENT_TEMP    ! Ambient temperature (°C)
+    REAL AMBIENT_HUMID   ! Ambient humidity ratio (kg/kg)
+    REAL WIND_SPEED      ! Wind speed (m/s)
+    REAL ENERGY_PRICE    ! Current energy price ($/kWh)
+    REAL CO2_PRICE       ! CO2 price ($/tonne)
+    REAL RENEWABLE_AVAIL ! Renewable energy availability (0-1)
+    REAL CO2_CURRENT     ! Current CO2 capture rate (kg/s)
+    REAL CO2_TARGET      ! Target CO2 capture rate (kg/s)
+    REAL CO2_LOADING     ! Current CO2 loading in solvent (kg CO2/kg)
+    
+    ! Control outputs
+    REAL AIR_FLOW_CTRL   ! Air flow control signal (0-1)
+    REAL SOLVENT_CTRL    ! Solvent flow control signal (0-1)
+    REAL REGEN_CTRL      ! Regeneration control signal (0-1)
+    REAL HEAT_RECOV_CTRL ! Heat recovery control signal (0-1)
+    REAL OPERATING_MODE  ! Operating mode (1=capture, 2=regeneration, 3=standby)
+    
+    ! Optimization variables
+    REAL EFFICIENCY_FACTOR
+    REAL ENERGY_COST_FACTOR
+    REAL ENVIRONMENTAL_FACTOR
+    REAL ECONOMIC_FACTOR
+    
+    ! Calculate efficiency factor based on ambient conditions
+    EFFICIENCY_FACTOR = 1.0
+    
+    ! Temperature effect on efficiency
+    IF (AMBIENT_TEMP .LT. 5.0) THEN
+        EFFICIENCY_FACTOR = EFFICIENCY_FACTOR * 0.85  ! Cold weather penalty
+    ELSE IF (AMBIENT_TEMP .GT. 35.0) THEN
+        EFFICIENCY_FACTOR = EFFICIENCY_FACTOR * 0.90  ! Hot weather penalty
+    ELSE
+        EFFICIENCY_FACTOR = EFFICIENCY_FACTOR * 1.0   ! Optimal temperature
+    END IF
+    
+    ! Humidity effect on efficiency
+    IF (AMBIENT_HUMID .GT. 0.02) THEN
+        EFFICIENCY_FACTOR = EFFICIENCY_FACTOR * 0.95  ! High humidity penalty
+    END IF
+    
+    ! Wind speed effect on air contact efficiency
+    IF (WIND_SPEED .LT. 1.0) THEN
+        EFFICIENCY_FACTOR = EFFICIENCY_FACTOR * 0.95  ! Low wind penalty
+    ELSE IF (WIND_SPEED .GT. 8.0) THEN
+        EFFICIENCY_FACTOR = EFFICIENCY_FACTOR * 0.90  ! High wind penalty
+    END IF
+    
+    ! Calculate energy cost factor
+    ENERGY_COST_FACTOR = 1.0 - (ENERGY_PRICE - 0.10) * 2.0  ! Normalize around $0.10/kWh
+    ENERGY_COST_FACTOR = MAX(0.5, MIN(1.5, ENERGY_COST_FACTOR))
+    
+    ! Calculate environmental factor (CO2 price incentive)
+    ENVIRONMENTAL_FACTOR = 1.0 + (CO2_PRICE - 50.0) / 100.0  ! Normalize around $50/tonne
+    ENVIRONMENTAL_FACTOR = MAX(0.8, MIN(1.5, ENVIRONMENTAL_FACTOR))
+    
+    ! Calculate economic factor
+    ECONOMIC_FACTOR = ENERGY_COST_FACTOR * ENVIRONMENTAL_FACTOR
+    
+    ! Determine operating mode based on conditions
+    IF (CO2_LOADING .GT. 0.8) THEN
+        OPERATING_MODE = 2  ! Regeneration mode
+        REGEN_CTRL = 1.0
+        AIR_FLOW_CTRL = 0.3
+        SOLVENT_CTRL = 0.2
+    ELSE IF (ENERGY_PRICE .GT. 0.20 .AND. CO2_PRICE .LT. 40.0) THEN
+        OPERATING_MODE = 3  ! Standby mode
+        REGEN_CTRL = 0.0
+        AIR_FLOW_CTRL = 0.1
+        SOLVENT_CTRL = 0.1
+    ELSE
+        OPERATING_MODE = 1  ! Capture mode
+        REGEN_CTRL = 0.0
+        
+        ! Calculate optimal air flow control
+        AIR_FLOW_CTRL = 0.8 * EFFICIENCY_FACTOR * ECONOMIC_FACTOR
+        AIR_FLOW_CTRL = MAX(0.2, MIN(1.0, AIR_FLOW_CTRL))
+        
+        ! Calculate optimal solvent flow control
+        SOLVENT_CTRL = 0.7 * EFFICIENCY_FACTOR * ECONOMIC_FACTOR
+        SOLVENT_CTRL = MAX(0.2, MIN(1.0, SOLVENT_CTRL))
+    END IF
+    
+    ! Heat recovery control based on thermal efficiency
+    IF (AMBIENT_TEMP .GT. 15.0 .AND. AMBIENT_TEMP .LT. 25.0) THEN
+        HEAT_RECOV_CTRL = 1.0  ! Optimal heat recovery conditions
+    ELSE
+        HEAT_RECOV_CTRL = 0.7  ! Reduced heat recovery
+    END IF
+    
+    ! Renewable energy integration
+    IF (RENEWABLE_AVAIL .GT. 0.8) THEN
+        ! High renewable availability: maximize operation
+        AIR_FLOW_CTRL = MIN(1.0, AIR_FLOW_CTRL * 1.1)
+        SOLVENT_CTRL = Min(1.0, SOLVENT_CTRL * 1.1)
+    ELSE IF (RENEWABLE_AVAIL .LT. 0.3) THEN
+        ! Low renewable availability: reduce operation
+        AIR_FLOW_CTRL = AIR_FLOW_CTRL * 0.8
+        SOLVENT_CTRL = SOLVENT_CTRL * 0.8
+    END IF
+    
+END SUBROUTINE
+
+! =====================================================================
+! CONTROL STRATEGY 4: Predictive Control Mode
+! Description: Uses weather and price forecasts for optimal operation
+! =====================================================================
+SUBROUTINE DAC_PREDICTIVE_CONTROL
+    ! Input parameters
+    REAL WEATHER_FORECAST(24) ! 24-hour weather forecast
+    REAL PRICE_FORECAST(24)   ! 24-hour energy price forecast
+    REAL CO2_TARGET           ! Target CO2 capture rate (kg/s)
+    REAL CO2_LOADING          ! Current CO2 loading in solvent (kg CO2/kg)
+    
+    ! Control outputs
+    REAL AIR_FLOW_SCHEDULE(24)  ! 24-hour air flow schedule
+    REAL SOLVENT_SCHEDULE(24)   ! 24-hour solvent flow schedule
+    REAL REGEN_SCHEDULE(24)     ! 24-hour regeneration schedule
+    REAL OPERATING_SCHEDULE(24) ! 24-hour operating mode schedule
+    
+    ! Optimization variables
+    REAL OPTIMAL_EFFICIENCY
+    REAL MIN_ENERGY_COST
+    REAL MAX_CO2_CAPTURE
+    REAL SCHEDULE_SCORE
+    
+    ! Initialize schedules
+    DO I = 1, 24
+        AIR_FLOW_SCHEDULE(I) = 0.0
+        SOLVENT_SCHEDULE(I) = 0.0
+        REGEN_SCHEDULE(I) = 0.0
+        OPERATING_SCHEDULE(I) = 1.0
+    END DO
+    
+    ! Predict optimal operation for next 24 hours
+    DO I = 1, 24
+        ! Calculate efficiency based on forecasted weather
+        IF (WEATHER_FORECAST(I) .LT. 0.0 .OR. WEATHER_FORECAST(I) .GT. 35.0) THEN
+            OPTIMAL_EFFICIENCY = 0.7  ! Reduced efficiency in extreme weather
+        ELSE
+            OPTIMAL_EFFICIENCY = 0.9  ! High efficiency in good weather
+        END IF
+        
+        ! Calculate energy cost factor
+        MIN_ENERGY_COST = 1.0 - (PRICE_FORECAST(I) - 0.10) * 3.0
+        MIN_ENERGY_COST = MAX(0.3, MIN(1.2, MIN_ENERGY_COST))
+        
+        ! Schedule operation based on forecast
+        IF (PRICE_FORECAST(I) .LT. 0.08) THEN
+            ! Low energy price: maximize operation
+            AIR_FLOW_SCHEDULE(I) = 1.0 * OPTIMAL_EFFICIENCY
+            SOLVENT_SCHEDULE(I) = 0.9 * OPTIMAL_EFFICIENCY
+            OPERATING_SCHEDULE(I) = 1.0  ! Capture mode
+        ELSE IF (PRICE_FORECAST(I) .GT. 0.15) THEN
+            ! High energy price: minimize operation
+            AIR_FLOW_SCHEDULE(I) = 0.3 * OPTIMAL_EFFICIENCY
+            SOLVENT_SCHEDULE(I) = 0.2 * OPTIMAL_EFFICIENCY
+            OPERATING_SCHEDULE(I) = 3.0  ! Standby mode
+        ELSE
+            ! Normal energy price: balanced operation
+            AIR_FLOW_SCHEDULE(I) = 0.7 * OPTIMAL_EFFICIENCY * MIN_ENERGY_COST
+            SOLVENT_SCHEDULE(I) = 0.6 * OPTIMAL_EFFICIENCY * MIN_ENERGY_COST
+            OPERATING_SCHEDULE(I) = 1.0  ! Capture mode
+        END IF
+        
+        ! Schedule regeneration based on CO2 loading
+        IF (CO2_LOADING .GT. 0.8) THEN
+            REGEN_SCHEDULE(I) = 1.0
+            OPERATING_SCHEDULE(I) = 2.0  ! Regeneration mode
+        ELSE IF (CO2_LOADING .LT. 0.3) THEN
+            REGEN_SCHEDULE(I) = 0.0
+        ELSE
+            REGEN_SCHEDULE(I) = 0.5  ! Partial regeneration
+        END IF
+    END DO
+    
+END SUBROUTINE
+
+! =====================================================================
+! CONTROL STRATEGY 5: Multi-Objective Optimization
+! Description: Optimizes for multiple objectives simultaneously
+! =====================================================================
+SUBROUTINE DAC_MULTI_OBJECTIVE_CONTROL
+    ! Input parameters
+    REAL AMBIENT_TEMP      ! Ambient temperature (°C)
+    REAL ENERGY_PRICE      ! Current energy price ($/kWh)
+    REAL CO2_PRICE         ! CO2 price ($/tonne)
+    REAL WATER_PRICE       ! Water price ($/m³)
+    REAL MAINTENANCE_COST  ! Maintenance cost ($/h)
+    REAL CO2_CURRENT       ! Current CO2 capture rate (kg/s)
+    REAL CO2_TARGET        ! Target CO2 capture rate (kg/s)
+    
+    ! Control outputs
+    REAL AIR_FLOW_CTRL     ! Air flow control signal (0-1)
+    REAL SOLVENT_CTRL      ! Solvent flow control signal (0-1)
+    REAL REGEN_CTRL        ! Regeneration control signal (0-1)
+    REAL WATER_CTRL        ! Water consumption control signal (0-1)
+    REAL MAINTENANCE_CTRL  ! Maintenance schedule control signal (0-1)
+    
+    ! Objective functions
+    REAL CO2_OBJECTIVE     ! CO2 capture objective (kg/s)
+    REAL COST_OBJECTIVE    ! Cost minimization objective ($/h)
+    REAL EFFICIENCY_OBJECTIVE ! Efficiency maximization objective (-)
+    REAL ENVIRONMENTAL_OBJECTIVE ! Environmental impact objective (kg CO2/h)
+    
+    ! Weight factors for multi-objective optimization
+    REAL W_CO2 = 0.4       ! Weight for CO2 capture
+    REAL W_COST = 0.3      ! Weight for cost minimization
+    REAL W_EFF = 0.2       ! Weight for efficiency
+    REAL W_ENV = 0.1       ! Weight for environmental impact
+    
+    ! Calculate CO2 capture objective
+    CO2_OBJECTIVE = CO2_CURRENT / CO2_TARGET
+    
+    ! Calculate cost objective (minimize total cost)
+    COST_OBJECTIVE = 1.0 / (1.0 + ENERGY_PRICE * 100.0 + WATER_PRICE * 10.0 + MAINTENANCE_COST)
+    
+    ! Calculate efficiency objective
+    IF (AMBIENT_TEMP .GE. 15.0 .AND. AMBIENT_TEMP .LE. 25.0) THEN
+        EFFICIENCY_OBJECTIVE = 1.0  ! Optimal temperature range
+    ELSE
+        EFFICIENCY_OBJECTIVE = 0.8  ! Suboptimal temperature range
+    END IF
+    
+    ! Calculate environmental objective (minimize net CO2 emissions)
+    ENVIRONMENTAL_OBJECTIVE = 1.0 - (ENERGY_PRICE * 0.5)  ! Higher energy price = higher emissions
+    
+    ! Multi-objective optimization using weighted sum
+    REAL TOTAL_SCORE = W_CO2 * CO2_OBJECTIVE + W_COST * COST_OBJECTIVE + 
+                      W_EFF * EFFICIENCY_OBJECTIVE + W_ENV * ENVIRONMENTAL_OBJECTIVE
+    
+    ! Determine control signals based on total score
+    IF (TOTAL_SCORE .GT. 0.8) THEN
+        ! High score: maximize operation
+        AIR_FLOW_CTRL = 1.0
+        SOLVENT_CTRL = 0.9
+        REGEN_CTRL = 0.0
+        WATER_CTRL = 0.8
+        MAINTENANCE_CTRL = 0.1
+    ELSE IF (TOTAL_SCORE .GT. 0.6) THEN
+        ! Medium score: balanced operation
+        AIR_FLOW_CTRL = 0.7
+        SOLVENT_CTRL = 0.6
+        REGEN_CTRL = 0.3
+        WATER_CTRL = 0.5
+        MAINTENANCE_CTRL = 0.3
+    ELSE IF (TOTAL_SCORE .GT. 0.4) THEN
+        ! Low score: reduced operation
+        AIR_FLOW_CTRL = 0.4
+        SOLVENT_CTRL = 0.3
+        REGEN_CTRL = 0.7
+        WATER_CTRL = 0.3
+        MAINTENANCE_CTRL = 0.5
+    ELSE
+        ! Very low score: minimal operation
+        AIR_FLOW_CTRL = 0.2
+        SOLVENT_CTRL = 0.1
+        REGEN_CTRL = 1.0
+        WATER_CTRL = 0.1
+        MAINTENANCE_CTRL = 0.8
+    END IF
+    
+END SUBROUTINE
+
+!***********************************************************************
+! END OF DAC CONTROL LOGIC
+!***********************************************************************

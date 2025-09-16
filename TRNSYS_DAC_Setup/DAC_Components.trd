@@ -1,0 +1,241 @@
+!***********************************************************************
+! TRNSYS Direct Air Carbon Capture (DAC) Components Definition File
+! Created for: Direct Air Carbon Capture Process Simulation
+! Technologies: Liquid Solvent (LS), Solid Sorbent (SS), Calcium Oxide (CaO)
+!***********************************************************************
+
+! =====================================================================
+! COMPONENT TYPE 9001: DAC Air Contact Unit
+! Description: Air contactor for CO2 absorption/adsorption
+! =====================================================================
+TYPE 9001: DAC_AIR_CONTACTOR
+
+! Input Parameters:
+PARAMETERS 6
+    ! 1: Contact surface area (m²)
+    ! 2: Air flow rate capacity (kg/s)
+    ! 3: CO2 concentration in ambient air (ppm)
+    ! 4: Contact efficiency factor (-)
+    ! 5: Technology type (1=LS, 2=SS, 3=CaO)
+    ! 6: Operating pressure (kPa)
+
+! Inputs:
+INPUTS 4
+    ! 1: Ambient air temperature (°C)
+    ! 2: Ambient air humidity ratio (kg/kg)
+    ! 3: Air flow rate (kg/s)
+    ! 4: Solvent/sorbent flow rate (kg/s)
+
+! Outputs:
+OUTPUTS 6
+    ! 1: CO2 capture rate (kg/s)
+    ! 2: Treated air temperature (°C)
+    ! 3: Treated air humidity ratio (kg/kg)
+    ! 4: Energy consumption (kW)
+    ! 5: Pressure drop (Pa)
+    ! 6: Contact efficiency (-)
+
+! =====================================================================
+! COMPONENT TYPE 9002: DAC Regeneration Unit
+! Description: Regeneration system for CO2 desorption and solvent/sorbent recovery
+! =====================================================================
+TYPE 9002: DAC_REGENERATION_UNIT
+
+! Input Parameters:
+PARAMETERS 8
+    ! 1: Regeneration temperature (°C)
+    ! 2: Regeneration pressure (kPa)
+    ! 3: Heat recovery efficiency (-)
+    ! 4: Regeneration time (hours)
+    ! 5: Technology type (1=LS, 2=SS, 3=CaO)
+    ! 6: CO2 purity requirement (fraction)
+    ! 7: Steam quality (-)
+    ! 8: Electrical energy requirement (kWh/kg CO2)
+
+! Inputs:
+INPUTS 5
+    ! 1: Loaded solvent/sorbent flow rate (kg/s)
+    ! 2: CO2 loading in solvent/sorbent (kg CO2/kg)
+    ! 3: Steam temperature (°C)
+    ! 4: Steam pressure (kPa)
+    ! 5: Control signal (0=off, 1=on)
+
+! Outputs:
+OUTPUTS 7
+    ! 1: CO2 production rate (kg/s)
+    ! 2: Regenerated solvent/sorbent flow rate (kg/s)
+    ! 3: Steam consumption (kg/s)
+    ! 4: Heat consumption (kW)
+    ! 5: Electrical power consumption (kW)
+    ! 6: CO2 purity (fraction)
+    ! 7: Regeneration efficiency (-)
+
+! =====================================================================
+! COMPONENT TYPE 9003: DAC Heat Recovery System
+! Description: Heat recovery and thermal management system
+! =====================================================================
+TYPE 9003: DAC_HEAT_RECOVERY
+
+! Input Parameters:
+PARAMETERS 6
+    ! 1: Heat exchanger effectiveness (-)
+    ! 2: Heat recovery efficiency (-)
+    ! 3: Minimum temperature difference (°C)
+    ! 4: Heat capacity (kW/°C)
+    ! 5: Heat storage capacity (kWh)
+    ! 6: Technology type (1=LS, 2=SS, 3=CaO)
+
+! Inputs:
+INPUTS 4
+    ! 1: Hot stream temperature (°C)
+    ! 2: Hot stream mass flow rate (kg/s)
+    ! 3: Cold stream temperature (°C)
+    ! 4: Cold stream mass flow rate (kg/s)
+
+! Outputs:
+OUTPUTS 5
+    ! 1: Recovered heat rate (kW)
+    ! 2: Hot stream outlet temperature (°C)
+    ! 3: Cold stream outlet temperature (°C)
+    ! 4: Heat recovery efficiency (-)
+    ! 5: Stored heat (kWh)
+
+! =====================================================================
+! COMPONENT TYPE 9004: DAC CO2 Compression Unit
+! Description: CO2 compression and conditioning system
+! =====================================================================
+TYPE 9004: DAC_CO2_COMPRESSION
+
+! Input Parameters:
+PARAMETERS 5
+    ! 1: Compression ratio (-)
+    ! 2: Isentropic efficiency (-)
+    ! 3: Mechanical efficiency (-)
+    ! 4: Target pressure (kPa)
+    ! 5: Number of compression stages
+
+! Inputs:
+INPUTS 3
+    ! 1: CO2 flow rate (kg/s)
+    ! 2: CO2 temperature (°C)
+    ! 3: CO2 pressure (kPa)
+
+! Outputs:
+OUTPUTS 4
+    ! 1: Compressed CO2 flow rate (kg/s)
+    ! 2: Compressed CO2 temperature (°C)
+    ! 3: Compressed CO2 pressure (kPa)
+    ! 4: Power consumption (kW)
+
+! =====================================================================
+! COMPONENT TYPE 9005: DAC Process Control Unit
+! Description: Process control and optimization system
+! =====================================================================
+TYPE 9005: DAC_CONTROL_UNIT
+
+! Input Parameters:
+PARAMETERS 4
+    ! 1: Control strategy (1=constant, 2=variable, 3=optimized)
+    ! 2: Setpoint CO2 capture rate (kg/s)
+    ! 3: Optimization horizon (hours)
+    ! 4: Technology type (1=LS, 2=SS, 3=CaO)
+
+! Inputs:
+INPUTS 6
+    ! 1: Current CO2 capture rate (kg/s)
+    ! 2: Energy price ($/kWh)
+    ! 3: CO2 price ($/tonne)
+    ! 4: Ambient temperature (°C)
+    ! 5: Electricity demand (kW)
+    ! 6: Heat demand (kW)
+
+! Outputs:
+OUTPUTS 5
+    ! 1: Air flow control signal (0-1)
+    ! 2: Solvent/sorbent flow control signal (0-1)
+    ! 3: Regeneration control signal (0-1)
+    ! 4: Heat recovery control signal (0-1)
+    ! 5: Operating mode (1=capture, 2=regeneration, 3=standby)
+
+! =====================================================================
+! COMPONENT TYPE 9006: DAC Energy Supply Unit
+! Description: Energy supply system (electricity, heat, steam)
+! =====================================================================
+TYPE 9006: DAC_ENERGY_SUPPLY
+
+! Input Parameters:
+PARAMETERS 6
+    ! 1: Maximum electrical power (kW)
+    ! 2: Maximum thermal power (kW)
+    ! 3: Steam generation efficiency (-)
+    ! 4: Heat pump COP (-)
+    ! 5: Renewable energy fraction (-)
+    ! 6: Grid electricity fraction (-)
+
+! Inputs:
+INPUTS 4
+    ! 1: Electrical power demand (kW)
+    ! 2: Thermal power demand (kW)
+    ! 3: Steam demand (kg/s)
+    ! 4: Renewable energy availability (0-1)
+
+! Outputs:
+OUTPUTS 5
+    ! 1: Electrical power supplied (kW)
+    ! 2: Thermal power supplied (kW)
+    ! 3: Steam flow rate (kg/s)
+    ! 4: Energy cost ($/h)
+    ! 5: CO2 emissions (kg/h)
+
+! =====================================================================
+! COMPONENT TYPE 9007: DAC Solvent/Sorbent Management
+! Description: Solvent/sorbent storage and circulation system
+! =====================================================================
+TYPE 9007: DAC_SOLVENT_MANAGEMENT
+
+! Input Parameters:
+PARAMETERS 5
+    ! 1: Storage tank capacity (m³)
+    ! 2: Circulation pump efficiency (-)
+    ! 3: Makeup rate (kg/s)
+    ! 4: Technology type (1=LS, 2=SS, 3=CaO)
+    ! 5: Degradation rate (1/h)
+
+! Inputs:
+INPUTS 3
+    ! 1: Solvent/sorbent flow rate (kg/s)
+    ! 2: CO2 loading (kg CO2/kg)
+    ! 3: Temperature (°C)
+
+! Outputs:
+OUTPUTS 4
+    ! 1: Available solvent/sorbent volume (m³)
+    ! 2: Pump power consumption (kW)
+    ! 3: Makeup requirement (kg/s)
+    ! 4: Degradation rate (kg/s)
+
+! =====================================================================
+! COMPONENT TYPE 9008: DAC Weather Interface
+! Description: Weather data interface for ambient conditions
+! =====================================================================
+TYPE 9008: DAC_WEATHER_INTERFACE
+
+! Input Parameters:
+PARAMETERS 2
+    ! 1: Weather data file path
+    ! 2: CO2 concentration profile (ppm)
+
+! Inputs:
+INPUTS 1
+    ! 1: Time step (hours)
+
+! Outputs:
+OUTPUTS 4
+    ! 1: Ambient temperature (°C)
+    ! 2: Ambient humidity ratio (kg/kg)
+    ! 3: Wind speed (m/s)
+    ! 4: CO2 concentration (ppm)
+
+!***********************************************************************
+! END OF DAC COMPONENTS DEFINITION
+!***********************************************************************

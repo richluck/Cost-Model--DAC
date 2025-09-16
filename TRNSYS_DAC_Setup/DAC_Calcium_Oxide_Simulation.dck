@@ -1,0 +1,279 @@
+!***********************************************************************
+! TRNSYS Direct Air Carbon Capture (DAC) - Calcium Oxide Technology
+! Technology: Calcium Oxide (CaO) DAC System
+! Simulation Period: 1 year (8760 hours)
+! Time Step: 1 hour
+!***********************************************************************
+
+! =====================================================================
+! SIMULATION CONTROL
+! =====================================================================
+CONTROL 15
+    ! Simulation start time (day of year)
+    1
+    ! Simulation end time (day of year)  
+    365
+    ! Time step (hours)
+    1
+    ! Convergence tolerance
+    0.001
+    ! Maximum iterations
+    50
+    ! Print interval
+    24
+    ! Output interval
+    1
+    ! Weather data file
+    'DAC_Weather_Data.dat'
+    ! Output file
+    'DAC_CaO_Output_Results.txt'
+    ! Plot file
+    'DAC_CaO_Plot_Results.plt'
+    ! Convergence control
+    1
+    ! Integration method
+    1
+    ! Print control
+    1
+    ! Weather data format
+    1
+    ! Units
+    1
+
+! =====================================================================
+! COMPONENT DEFINITIONS - CALCIUM OXIDE TECHNOLOGY
+! =====================================================================
+
+! Component 1: Weather Data Reader
+UNIT 1 TYPE 9008 DAC_WEATHER_INTERFACE
+PARAMETERS 2
+    'DAC_Weather_Data.dat'    ! Weather data file path
+    420                       ! CO2 concentration (ppm)
+INPUTS 1
+    0                        ! Time step (auto)
+
+! Component 2: DAC Air Contactor (CaO Technology)
+UNIT 2 TYPE 9001 DAC_AIR_CONTACTOR
+PARAMETERS 6
+    8000.0                   ! Contact surface area (m²) - moderate for CaO
+    80.0                     ! Air flow rate capacity (kg/s)
+    420                      ! CO2 concentration in ambient air (ppm)
+    0.75                     ! Contact efficiency factor - moderate for CaO
+    3                        ! Technology type (3=CaO)
+    101.325                  ! Operating pressure (kPa)
+INPUTS 4
+    1,1                      ! Ambient air temperature (°C)
+    1,2                      ! Ambient air humidity ratio (kg/kg)
+    5,2                      ! Air flow rate control signal
+    6,2                      ! CaO flow rate control signal
+
+! Component 3: DAC Regeneration Unit (Calcium Oxide)
+UNIT 3 TYPE 9002 DAC_REGENERATION_UNIT
+PARAMETERS 8
+    900.0                    ! Regeneration temperature (°C) - very high for CaO
+    101.325                  ! Regeneration pressure (kPa)
+    0.70                     ! Heat recovery efficiency - lower for CaO
+    12.0                     ! Regeneration time (hours) - longer for CaO
+    3                        ! Technology type (3=CaO)
+    0.98                     ! CO2 purity requirement - higher for CaO
+    0.98                     ! Steam quality - higher for CaO
+    0.25                     ! Electrical energy requirement (kWh/kg CO2) - higher for CaO
+INPUTS 5
+    7,2                      ! Loaded CaO flow rate (kg/s)
+    2,6                      ! CO2 loading in CaO
+    8,3                      ! Steam temperature (°C)
+    8,4                      ! Steam pressure (kPa)
+    5,5                      ! Regeneration control signal
+
+! Component 4: Heat Recovery System (Limited for Calcium Oxide)
+UNIT 4 TYPE 9003 DAC_HEAT_RECOVERY
+PARAMETERS 6
+    0.75                     ! Heat exchanger effectiveness - lower for CaO
+    0.65                     ! Heat recovery efficiency - lower for CaO
+    15.0                     ! Minimum temperature difference (°C) - higher for CaO
+    40.0                     ! Heat capacity (kW/°C) - lower for CaO
+    800.0                    ! Heat storage capacity (kWh) - lower for CaO
+    3                        ! Technology type (3=CaO)
+INPUTS 4
+    3,3                      ! Hot stream temperature (regeneration)
+    3,2                      ! Hot stream mass flow rate
+    1,1                      ! Cold stream temperature (ambient)
+    2,3                      ! Cold stream mass flow rate (air)
+
+! Component 5: Process Control Unit (Adapted for Calcium Oxide)
+UNIT 5 TYPE 9005 DAC_CONTROL_UNIT
+PARAMETERS 4
+    2                        ! Control strategy (variable) - CaO needs variable control
+    0.08                     ! Setpoint CO2 capture rate (kg/s) - lower for CaO
+    36.0                     ! Optimization horizon (hours) - longer for CaO
+    3                        ! Technology type (3=CaO)
+INPUTS 6
+    2,1                      ! Current CO2 capture rate (kg/s)
+    0.12                     ! Energy price ($/kWh)
+    50.0                     ! CO2 price ($/tonne)
+    1,1                      ! Ambient temperature (°C)
+    2,4                      ! Electricity demand (kW)
+    3,4                      ! Heat demand (kW)
+
+! Component 6: CaO Management System
+UNIT 6 TYPE 9007 DAC_SOLVENT_MANAGEMENT
+PARAMETERS 5
+    100.0                    ! Storage tank capacity (m³) - larger for CaO
+    0.75                     ! Circulation pump efficiency - lower for CaO
+    0.005                    ! Makeup rate (kg/s) - higher for CaO (consumption)
+    3                        ! Technology type (3=CaO)
+    0.001                    ! Degradation rate (1/h) - higher for CaO
+INPUTS 3
+    6,2                      ! CaO flow rate (kg/s)
+    2,6                      ! CO2 loading (kg CO2/kg)
+    2,2                      ! Temperature (°C)
+
+! Component 7: Energy Supply Unit (High Energy for Calcium Oxide)
+UNIT 7 TYPE 9006 DAC_ENERGY_SUPPLY
+PARAMETERS 6
+    800.0                    ! Maximum electrical power (kW) - higher for CaO
+    1200.0                   ! Maximum thermal power (kW) - much higher for CaO
+    0.85                     ! Steam generation efficiency - lower for CaO
+    2.5                      ! Heat pump COP - lower for CaO
+    0.25                     ! Renewable energy fraction - lower for CaO
+    0.75                     ! Grid electricity fraction - higher for CaO
+INPUTS 4
+    5,4                      ! Electrical power demand (kW)
+    5,5                      ! Thermal power demand (kW)
+    3,3                      ! Steam demand (kg/s)
+    0.6                      ! Renewable energy availability - lower for CaO
+
+! Component 8: CO2 Compression Unit (High Pressure for CaO)
+UNIT 8 TYPE 9004 DAC_CO2_COMPRESSION
+PARAMETERS 5
+    15.0                     ! Compression ratio - higher for CaO
+    0.82                     ! Isentropic efficiency - lower for CaO
+    0.88                     ! Mechanical efficiency - lower for CaO
+    20000.0                  ! Target pressure (kPa) - higher for CaO
+    5                        ! Number of compression stages - more for CaO
+INPUTS 3
+    3,1                      ! CO2 flow rate (kg/s)
+    3,2                      ! CO2 temperature (°C)
+    3,3                      ! CO2 pressure (kPa)
+
+! Component 9: CaO Calcination Unit (Additional for CaO Technology)
+UNIT 9 TYPE 9002 DAC_REGENERATION_UNIT
+PARAMETERS 8
+    900.0                    ! Calcination temperature (°C)
+    101.325                  ! Calcination pressure (kPa)
+    0.60                     ! Heat recovery efficiency - lower for calcination
+    8.0                      ! Calcination time (hours)
+    3                        ! Technology type (3=CaO)
+    0.95                     ! CO2 purity requirement
+    0.95                     ! Steam quality
+    0.30                     ! Electrical energy requirement (kWh/kg CaO)
+INPUTS 5
+    6,4                      ! Degraded CaO flow rate (kg/s)
+    0.0                      ! CO2 loading (none for calcination)
+    8,3                      ! Steam temperature (°C)
+    8,4                      ! Steam pressure (kPa)
+    5,5                      ! Calcination control signal
+
+! =====================================================================
+! CONNECTIONS (Enhanced for Calcium Oxide Technology)
+! =====================================================================
+
+! Weather data connections
+CONNECT 1,1 TO 2,1          ! Ambient temperature to contactor
+CONNECT 1,2 TO 2,2          ! Ambient humidity to contactor
+CONNECT 1,4 TO 2,3          ! CO2 concentration to contactor
+
+! Air contactor connections
+CONNECT 2,1 TO 5,1          ! CO2 capture rate to control unit
+CONNECT 2,4 TO 5,4          ! Electricity consumption to control
+CONNECT 2,2 TO 6,2          ! Treated air temp to CaO management
+
+! Regeneration unit connections
+CONNECT 3,1 TO 8,1          ! CO2 production to compression
+CONNECT 3,2 TO 8,2          ! CO2 temperature to compression
+CONNECT 3,3 TO 8,3          ! CO2 pressure to compression
+CONNECT 3,4 TO 7,3          ! Steam consumption to energy supply
+
+! Calcination unit connections
+CONNECT 9,1 TO 6,3          ! Regenerated CaO to management system
+CONNECT 9,4 TO 7,3          ! Steam consumption to energy supply
+
+! Heat recovery connections
+CONNECT 4,1 TO 7,2          ! Recovered heat to energy supply
+CONNECT 3,3 TO 4,1          ! Regeneration temp to heat recovery
+CONNECT 9,3 TO 4,1          ! Calcination temp to heat recovery
+
+! Control unit connections
+CONNECT 5,1 TO 2,3          ! Air flow control signal
+CONNECT 5,2 TO 2,4          ! CaO flow control signal
+CONNECT 5,3 TO 3,5          ! Regeneration control signal
+CONNECT 5,3 TO 9,5          ! Calcination control signal
+
+! CaO management connections
+CONNECT 6,2 TO 2,4          ! CaO flow rate to contactor
+CONNECT 6,3 TO 3,2          ! CO2 loading to regeneration
+CONNECT 6,4 TO 9,1          ! Degraded CaO to calcination
+
+! Energy supply connections
+CONNECT 7,1 TO 2,4          ! Electrical power to contactor
+CONNECT 7,2 TO 3,4          ! Thermal power to regeneration
+CONNECT 7,3 TO 3,3          ! Steam to regeneration
+CONNECT 7,3 TO 9,3          ! Steam to calcination
+
+! =====================================================================
+! OUTPUTS (Comprehensive for Calcium Oxide Technology)
+! =====================================================================
+
+! Main process outputs
+OUTPUTS 20
+    2,1                      ! CO2 capture rate (kg/s)
+    3,1                      ! CO2 production rate (kg/s)
+    8,1                      ! Compressed CO2 flow rate (kg/s)
+    2,4                      ! Contactor energy consumption (kW)
+    3,4                      ! Regeneration heat consumption (kW)
+    3,5                      ! Regeneration electrical consumption (kW)
+    8,4                      ! Compression power consumption (kW)
+    9,4                      ! Calcination heat consumption (kW)
+    9,5                      ! Calcination electrical consumption (kW)
+    4,1                      ! Heat recovery rate (kW)
+    7,4                      ! Total energy cost ($/h)
+    7,5                      ! CO2 emissions (kg/h)
+    5,5                      ! Operating mode
+    2,6                      ! Contact efficiency
+    3,7                      ! Regeneration efficiency
+    4,4                      ! Heat recovery efficiency
+    8,3                      ! Final CO2 pressure (kPa)
+    6,1                      ! Available CaO volume (m³)
+    6,4                      ! CaO consumption rate (kg/s)
+    2,5                      ! Pressure drop (Pa)
+
+! =====================================================================
+! CALCIUM OXIDE SPECIFIC PARAMETERS
+! =====================================================================
+
+! CaO characteristics:
+! - High CO2 capture capacity per unit mass
+! - Very high regeneration temperature requirement
+! - Significant material consumption (non-reversible)
+! - High energy intensity
+! - Good performance in dry conditions
+! - Limited by humidity sensitivity
+
+! Performance considerations:
+! - 15-20% lower CO2 capture efficiency than liquid solvent
+! - 40-50% higher energy consumption
+! - Significant material costs due to consumption
+! - Better performance in arid climates
+! - Higher maintenance requirements
+! - Limited heat recovery potential
+
+! Economic factors:
+! - High operating costs due to material consumption
+! - High energy costs for regeneration and calcination
+! - Lower capital costs compared to other technologies
+! - Suitable for small-scale applications
+! - Limited scalability
+
+! =====================================================================
+! END OF CALCIUM OXIDE SIMULATION
+!***********************************************************************
