@@ -1,0 +1,238 @@
+!***********************************************************************
+! TRNSYS Direct Air Carbon Capture (DAC) Main Simulation File
+! Technology: Liquid Solvent (LS) DAC System
+! Simulation Period: 1 year (8760 hours)
+! Time Step: 1 hour
+!***********************************************************************
+
+! =====================================================================
+! SIMULATION CONTROL
+! =====================================================================
+CONTROL 15
+    ! Simulation start time (day of year)
+    1
+    ! Simulation end time (day of year)  
+    365
+    ! Time step (hours)
+    1
+    ! Convergence tolerance
+    0.001
+    ! Maximum iterations
+    50
+    ! Print interval
+    24
+    ! Output interval
+    1
+    ! Weather data file
+    'DAC_Weather_Data.dat'
+    ! Output file
+    'DAC_Output_Results.txt'
+    ! Plot file
+    'DAC_Plot_Results.plt'
+    ! Convergence control
+    1
+    ! Integration method
+    1
+    ! Print control
+    1
+    ! Weather data format
+    1
+    ! Units
+    1
+
+! =====================================================================
+! COMPONENT DEFINITIONS
+! =====================================================================
+
+! Component 1: Weather Data Reader
+UNIT 1 TYPE 9008 DAC_WEATHER_INTERFACE
+PARAMETERS 2
+    'DAC_Weather_Data.dat'    ! Weather data file path
+    420                       ! CO2 concentration (ppm)
+INPUTS 1
+    0                        ! Time step (auto)
+
+! Component 2: DAC Air Contactor (LS Technology)
+UNIT 2 TYPE 9001 DAC_AIR_CONTACTOR
+PARAMETERS 6
+    10000.0                  ! Contact surface area (m²)
+    100.0                    ! Air flow rate capacity (kg/s)
+    420                      ! CO2 concentration in ambient air (ppm)
+    0.85                     ! Contact efficiency factor
+    1                        ! Technology type (1=LS)
+    101.325                  ! Operating pressure (kPa)
+INPUTS 4
+    1,1                      ! Ambient air temperature (°C)
+    1,2                      ! Ambient air humidity ratio (kg/kg)
+    5,2                      ! Air flow rate control signal
+    6,2                      ! Solvent flow rate control signal
+
+! Component 3: DAC Regeneration Unit
+UNIT 3 TYPE 9002 DAC_REGENERATION_UNIT
+PARAMETERS 8
+    120.0                    ! Regeneration temperature (°C)
+    101.325                  ! Regeneration pressure (kPa)
+    0.80                     ! Heat recovery efficiency
+    8.0                      ! Regeneration time (hours)
+    1                        ! Technology type (1=LS)
+    0.99                     ! CO2 purity requirement
+    0.95                     ! Steam quality
+    0.15                     ! Electrical energy requirement (kWh/kg CO2)
+INPUTS 5
+    7,2                      ! Loaded solvent flow rate (kg/s)
+    2,6                      ! CO2 loading in solvent
+    8,3                      ! Steam temperature (°C)
+    8,4                      ! Steam pressure (kPa)
+    5,5                      ! Regeneration control signal
+
+! Component 4: Heat Recovery System
+UNIT 4 TYPE 9003 DAC_HEAT_RECOVERY
+PARAMETERS 6
+    0.85                     ! Heat exchanger effectiveness
+    0.75                     ! Heat recovery efficiency
+    10.0                     ! Minimum temperature difference (°C)
+    50.0                     ! Heat capacity (kW/°C)
+    1000.0                   ! Heat storage capacity (kWh)
+    1                        ! Technology type (1=LS)
+INPUTS 4
+    3,3                      ! Hot stream temperature (regeneration)
+    3,2                      ! Hot stream mass flow rate
+    1,1                      ! Cold stream temperature (ambient)
+    2,3                      ! Cold stream mass flow rate (air)
+
+! Component 5: Process Control Unit
+UNIT 5 TYPE 9005 DAC_CONTROL_UNIT
+PARAMETERS 4
+    3                        ! Control strategy (optimized)
+    0.1                      ! Setpoint CO2 capture rate (kg/s)
+    24.0                     ! Optimization horizon (hours)
+    1                        ! Technology type (1=LS)
+INPUTS 6
+    2,1                      ! Current CO2 capture rate (kg/s)
+    0.12                     ! Energy price ($/kWh)
+    50.0                     ! CO2 price ($/tonne)
+    1,1                      ! Ambient temperature (°C)
+    2,4                      ! Electricity demand (kW)
+    3,4                      ! Heat demand (kW)
+
+! Component 6: Solvent Management System
+UNIT 6 TYPE 9007 DAC_SOLVENT_MANAGEMENT
+PARAMETERS 5
+    50.0                     ! Storage tank capacity (m³)
+    0.80                     ! Circulation pump efficiency
+    0.001                    ! Makeup rate (kg/s)
+    1                        ! Technology type (1=LS)
+    0.0001                   ! Degradation rate (1/h)
+INPUTS 3
+    6,2                      ! Solvent flow rate (kg/s)
+    2,6                      ! CO2 loading (kg CO2/kg)
+    2,2                      ! Temperature (°C)
+
+! Component 7: Energy Supply Unit
+UNIT 7 TYPE 9006 DAC_ENERGY_SUPPLY
+PARAMETERS 6
+    500.0                    ! Maximum electrical power (kW)
+    800.0                    ! Maximum thermal power (kW)
+    0.90                     ! Steam generation efficiency
+    3.5                      ! Heat pump COP
+    0.30                     ! Renewable energy fraction
+    0.70                     ! Grid electricity fraction
+INPUTS 4
+    5,4                      ! Electrical power demand (kW)
+    5,5                      ! Thermal power demand (kW)
+    3,3                      ! Steam demand (kg/s)
+    0.8                      ! Renewable energy availability
+
+! Component 8: CO2 Compression Unit
+UNIT 8 TYPE 9004 DAC_CO2_COMPRESSION
+PARAMETERS 5
+    10.0                     ! Compression ratio
+    0.85                     ! Isentropic efficiency
+    0.90                     ! Mechanical efficiency
+    15000.0                  ! Target pressure (kPa)
+    3                        ! Number of compression stages
+INPUTS 3
+    3,1                      ! CO2 flow rate (kg/s)
+    3,2                      ! CO2 temperature (°C)
+    3,3                      ! CO2 pressure (kPa)
+
+! =====================================================================
+! CONNECTIONS
+! =====================================================================
+
+! Weather data connections
+CONNECT 1,1 TO 2,1          ! Ambient temperature to contactor
+CONNECT 1,2 TO 2,2          ! Ambient humidity to contactor
+CONNECT 1,4 TO 2,3          ! CO2 concentration to contactor
+
+! Air contactor connections
+CONNECT 2,1 TO 5,1          ! CO2 capture rate to control unit
+CONNECT 2,4 TO 5,4          ! Electricity consumption to control
+CONNECT 2,2 TO 6,2          ! Treated air temp to solvent management
+
+! Regeneration unit connections
+CONNECT 3,1 TO 8,1          ! CO2 production to compression
+CONNECT 3,2 TO 8,2          ! CO2 temperature to compression
+CONNECT 3,3 TO 8,3          ! CO2 pressure to compression
+CONNECT 3,4 TO 7,3          ! Steam consumption to energy supply
+
+! Heat recovery connections
+CONNECT 4,1 TO 7,2          ! Recovered heat to energy supply
+CONNECT 3,3 TO 4,1          ! Regeneration temp to heat recovery
+
+! Control unit connections
+CONNECT 5,1 TO 2,3          ! Air flow control signal
+CONNECT 5,2 TO 2,4          ! Solvent flow control signal
+CONNECT 5,3 TO 3,5          ! Regeneration control signal
+
+! Solvent management connections
+CONNECT 6,2 TO 2,4          ! Solvent flow rate to contactor
+CONNECT 6,3 TO 3,2          ! CO2 loading to regeneration
+
+! Energy supply connections
+CONNECT 7,1 TO 2,4          ! Electrical power to contactor
+CONNECT 7,2 TO 3,4          ! Thermal power to regeneration
+CONNECT 7,3 TO 3,3          ! Steam to regeneration
+
+! =====================================================================
+! OUTPUTS
+! =====================================================================
+
+! Main process outputs
+OUTPUTS 15
+    2,1                      ! CO2 capture rate (kg/s)
+    3,1                      ! CO2 production rate (kg/s)
+    8,1                      ! Compressed CO2 flow rate (kg/s)
+    2,4                      ! Contactor energy consumption (kW)
+    3,4                      ! Regeneration heat consumption (kW)
+    3,5                      ! Regeneration electrical consumption (kW)
+    8,4                      ! Compression power consumption (kW)
+    4,1                      ! Heat recovery rate (kW)
+    7,4                      ! Total energy cost ($/h)
+    7,5                      ! CO2 emissions (kg/h)
+    5,5                      ! Operating mode
+    2,6                      ! Contact efficiency
+    3,7                      ! Regeneration efficiency
+    4,4                      ! Heat recovery efficiency
+    8,3                      ! Final CO2 pressure (kPa)
+
+! =====================================================================
+! SIMULATION SETTINGS
+! =====================================================================
+
+! Integration parameters
+INTEGRATION 1
+    0.001                    ! Integration tolerance
+    1                        ! Integration method
+    1                        ! Maximum time step
+    0.1                      ! Minimum time step
+
+! Convergence control
+CONVERGENCE 1
+    0.001                    ! Convergence tolerance
+    50                       ! Maximum iterations
+    1                        ! Convergence method
+
+! =====================================================================
+! END OF SIMULATION
+!***********************************************************************

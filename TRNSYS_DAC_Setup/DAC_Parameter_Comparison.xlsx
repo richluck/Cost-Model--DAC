@@ -1,0 +1,42 @@
+Technology Comparison,Parameter,Liquid Solvent (LS),Solid Sorbent (SS),Calcium Oxide (CaO)
+Process Parameters,Regeneration Temperature (°C),120,80,900
+,Regeneration Pressure (kPa),101.325,101.325,101.325
+,Regeneration Time (hours),8,6,12
+,Contact Efficiency (-),0.85,0.90,0.75
+,Heat Recovery Efficiency (-),0.80,0.85,0.70
+Energy Consumption,Electrical Energy (kWh/kg CO2),0.15,0.10,0.25
+,Thermal Energy (kWh/kg CO2),2.5,1.8,4.2
+,Total Energy (kWh/kg CO2),2.65,1.90,4.45
+,Heat Recovery Rate (%),75,85,65
+Performance Metrics,CO2 Capture Efficiency (%),85,90,75
+,CO2 Purity (%),99,95,98
+,Pressure Drop (Pa),200,150,300
+,Material Consumption (kg/kg CO2),0.001,0.0005,0.15
+Capital Costs,Contactor Cost ($/m²),500,600,300
+,Regeneration Unit Cost ($/kW),800,700,1200
+,Heat Recovery Cost ($/kW),400,450,350
+,Compression Cost ($/kW),300,320,350
+Operating Costs,Energy Cost ($/tonne CO2),25,18,42
+,Material Cost ($/tonne CO2),5,2,50
+,Maintenance Cost ($/tonne CO2),8,6,12
+,Total Operating Cost ($/tonne CO2),38,26,104
+Environmental Impact,Net CO2 Emissions (kg/kg CO2),0.15,0.12,0.25
+,Renewable Energy Fraction (%),30,35,25
+,Water Consumption (L/kg CO2),10,5,20
+,Land Use (m²/tonne CO2/year),50,40,60
+Control Parameters,Optimization Horizon (hours),24,18,36
+,Control Complexity,Medium,Low,High
+,Response Time (hours),2,1,4
+,Adaptability to Conditions,Good,Excellent,Fair
+Weather Sensitivity,Temperature Range (°C),-10 to 40,-15 to 45,-5 to 35
+,Humidity Sensitivity,Medium,Low,High
+,Wind Speed Sensitivity,Low,Medium,High
+,Solar Radiation Utilization,Medium,High,Low
+Scalability,Minimum Capacity (tonne CO2/year),1000,500,100
+,Maximum Capacity (tonne CO2/year),1000000,2000000,100000
+,Modularity,High,Very High,Medium
+,Deployment Time (months),12,8,18
+Technology Maturity,TRL Level,6-7,5-6,4-5
+,Commercial Availability,Limited,Demonstration,Research
+,Operating Experience (years),5,2,1
+,Development Risk,Medium,Low,High

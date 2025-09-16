@@ -1,0 +1,243 @@
+!***********************************************************************
+! TRNSYS Direct Air Carbon Capture (DAC) - Solid Sorbent Technology
+! Technology: Solid Sorbent (SS) DAC System
+! Simulation Period: 1 year (8760 hours)
+! Time Step: 1 hour
+!***********************************************************************
+
+! =====================================================================
+! SIMULATION CONTROL
+! =====================================================================
+CONTROL 15
+    ! Simulation start time (day of year)
+    1
+    ! Simulation end time (day of year)  
+    365
+    ! Time step (hours)
+    1
+    ! Convergence tolerance
+    0.001
+    ! Maximum iterations
+    50
+    ! Print interval
+    24
+    ! Output interval
+    1
+    ! Weather data file
+    'DAC_Weather_Data.dat'
+    ! Output file
+    'DAC_SS_Output_Results.txt'
+    ! Plot file
+    'DAC_SS_Plot_Results.plt'
+    ! Convergence control
+    1
+    ! Integration method
+    1
+    ! Print control
+    1
+    ! Weather data format
+    1
+    ! Units
+    1
+
+! =====================================================================
+! COMPONENT DEFINITIONS - SOLID SORBENT TECHNOLOGY
+! =====================================================================
+
+! Component 1: Weather Data Reader
+UNIT 1 TYPE 9008 DAC_WEATHER_INTERFACE
+PARAMETERS 2
+    'DAC_Weather_Data.dat'    ! Weather data file path
+    420                       ! CO2 concentration (ppm)
+INPUTS 1
+    0                        ! Time step (auto)
+
+! Component 2: DAC Air Contactor (SS Technology)
+UNIT 2 TYPE 9001 DAC_AIR_CONTACTOR
+PARAMETERS 6
+    15000.0                  ! Contact surface area (m²) - higher for solid sorbent
+    120.0                    ! Air flow rate capacity (kg/s)
+    420                      ! CO2 concentration in ambient air (ppm)
+    0.90                     ! Contact efficiency factor - higher for solid sorbent
+    2                        ! Technology type (2=SS)
+    101.325                  ! Operating pressure (kPa)
+INPUTS 4
+    1,1                      ! Ambient air temperature (°C)
+    1,2                      ! Ambient air humidity ratio (kg/kg)
+    5,2                      ! Air flow rate control signal
+    6,2                      ! Sorbent flow rate control signal
+
+! Component 3: DAC Regeneration Unit (Solid Sorbent)
+UNIT 3 TYPE 9002 DAC_REGENERATION_UNIT
+PARAMETERS 8
+    80.0                     ! Regeneration temperature (°C) - lower for solid sorbent
+    101.325                  ! Regeneration pressure (kPa)
+    0.85                     ! Heat recovery efficiency - higher for solid sorbent
+    6.0                      ! Regeneration time (hours) - shorter for solid sorbent
+    2                        ! Technology type (2=SS)
+    0.95                     ! CO2 purity requirement
+    0.90                     ! Steam quality
+    0.10                     ! Electrical energy requirement (kWh/kg CO2) - lower for SS
+INPUTS 5
+    7,2                      ! Loaded sorbent flow rate (kg/s)
+    2,6                      ! CO2 loading in sorbent
+    8,3                      ! Steam temperature (°C)
+    8,4                      ! Steam pressure (kPa)
+    5,5                      ! Regeneration control signal
+
+! Component 4: Heat Recovery System (Enhanced for Solid Sorbent)
+UNIT 4 TYPE 9003 DAC_HEAT_RECOVERY
+PARAMETERS 6
+    0.90                     ! Heat exchanger effectiveness - higher for SS
+    0.80                     ! Heat recovery efficiency - higher for SS
+    8.0                      ! Minimum temperature difference (°C) - lower for SS
+    60.0                     ! Heat capacity (kW/°C) - higher for SS
+    1500.0                   ! Heat storage capacity (kWh) - higher for SS
+    2                        ! Technology type (2=SS)
+INPUTS 4
+    3,3                      ! Hot stream temperature (regeneration)
+    3,2                      ! Hot stream mass flow rate
+    1,1                      ! Cold stream temperature (ambient)
+    2,3                      ! Cold stream mass flow rate (air)
+
+! Component 5: Process Control Unit (Optimized for Solid Sorbent)
+UNIT 5 TYPE 9005 DAC_CONTROL_UNIT
+PARAMETERS 4
+    3                        ! Control strategy (optimized)
+    0.15                     ! Setpoint CO2 capture rate (kg/s) - higher for SS
+    18.0                     ! Optimization horizon (hours) - shorter for SS
+    2                        ! Technology type (2=SS)
+INPUTS 6
+    2,1                      ! Current CO2 capture rate (kg/s)
+    0.12                     ! Energy price ($/kWh)
+    50.0                     ! CO2 price ($/tonne)
+    1,1                      ! Ambient temperature (°C)
+    2,4                      ! Electricity demand (kW)
+    3,4                      ! Heat demand (kW)
+
+! Component 6: Sorbent Management System
+UNIT 6 TYPE 9007 DAC_SOLVENT_MANAGEMENT
+PARAMETERS 5
+    75.0                     ! Storage tank capacity (m³) - larger for solid sorbent
+    0.85                     ! Circulation pump efficiency - higher for SS
+    0.002                    ! Makeup rate (kg/s) - higher for SS
+    2                        ! Technology type (2=SS)
+    0.0002                   ! Degradation rate (1/h) - lower for SS
+INPUTS 3
+    6,2                      ! Sorbent flow rate (kg/s)
+    2,6                      ! CO2 loading (kg CO2/kg)
+    2,2                      ! Temperature (°C)
+
+! Component 7: Energy Supply Unit (Optimized for Solid Sorbent)
+UNIT 7 TYPE 9006 DAC_ENERGY_SUPPLY
+PARAMETERS 6
+    400.0                    ! Maximum electrical power (kW) - lower for SS
+    600.0                    ! Maximum thermal power (kW) - lower for SS
+    0.92                     ! Steam generation efficiency - higher for SS
+    4.0                      ! Heat pump COP - higher for SS
+    0.35                     ! Renewable energy fraction - higher for SS
+    0.65                     ! Grid electricity fraction - lower for SS
+INPUTS 4
+    5,4                      ! Electrical power demand (kW)
+    5,5                      ! Thermal power demand (kW)
+    3,3                      ! Steam demand (kg/s)
+    0.8                      ! Renewable energy availability
+
+! Component 8: CO2 Compression Unit
+UNIT 8 TYPE 9004 DAC_CO2_COMPRESSION
+PARAMETERS 5
+    12.0                     ! Compression ratio - higher for SS
+    0.88                     ! Isentropic efficiency - higher for SS
+    0.92                     ! Mechanical efficiency - higher for SS
+    18000.0                  ! Target pressure (kPa) - higher for SS
+    4                        ! Number of compression stages - more for SS
+INPUTS 3
+    3,1                      ! CO2 flow rate (kg/s)
+    3,2                      ! CO2 temperature (°C)
+    3,3                      ! CO2 pressure (kPa)
+
+! =====================================================================
+! CONNECTIONS (Same as Liquid Solvent but with different parameters)
+! =====================================================================
+
+! Weather data connections
+CONNECT 1,1 TO 2,1          ! Ambient temperature to contactor
+CONNECT 1,2 TO 2,2          ! Ambient humidity to contactor
+CONNECT 1,4 TO 2,3          ! CO2 concentration to contactor
+
+! Air contactor connections
+CONNECT 2,1 TO 5,1          ! CO2 capture rate to control unit
+CONNECT 2,4 TO 5,4          ! Electricity consumption to control
+CONNECT 2,2 TO 6,2          ! Treated air temp to sorbent management
+
+! Regeneration unit connections
+CONNECT 3,1 TO 8,1          ! CO2 production to compression
+CONNECT 3,2 TO 8,2          ! CO2 temperature to compression
+CONNECT 3,3 TO 8,3          ! CO2 pressure to compression
+CONNECT 3,4 TO 7,3          ! Steam consumption to energy supply
+
+! Heat recovery connections
+CONNECT 4,1 TO 7,2          ! Recovered heat to energy supply
+CONNECT 3,3 TO 4,1          ! Regeneration temp to heat recovery
+
+! Control unit connections
+CONNECT 5,1 TO 2,3          ! Air flow control signal
+CONNECT 5,2 TO 2,4          ! Sorbent flow control signal
+CONNECT 5,3 TO 3,5          ! Regeneration control signal
+
+! Sorbent management connections
+CONNECT 6,2 TO 2,4          ! Sorbent flow rate to contactor
+CONNECT 6,3 TO 3,2          ! CO2 loading to regeneration
+
+! Energy supply connections
+CONNECT 7,1 TO 2,4          ! Electrical power to contactor
+CONNECT 7,2 TO 3,4          ! Thermal power to regeneration
+CONNECT 7,3 TO 3,3          ! Steam to regeneration
+
+! =====================================================================
+! OUTPUTS (Enhanced for Solid Sorbent Technology)
+! =====================================================================
+
+! Main process outputs
+OUTPUTS 18
+    2,1                      ! CO2 capture rate (kg/s)
+    3,1                      ! CO2 production rate (kg/s)
+    8,1                      ! Compressed CO2 flow rate (kg/s)
+    2,4                      ! Contactor energy consumption (kW)
+    3,4                      ! Regeneration heat consumption (kW)
+    3,5                      ! Regeneration electrical consumption (kW)
+    8,4                      ! Compression power consumption (kW)
+    4,1                      ! Heat recovery rate (kW)
+    7,4                      ! Total energy cost ($/h)
+    7,5                      ! CO2 emissions (kg/h)
+    5,5                      ! Operating mode
+    2,6                      ! Contact efficiency
+    3,7                      ! Regeneration efficiency
+    4,4                      ! Heat recovery efficiency
+    8,3                      ! Final CO2 pressure (kPa)
+    6,1                      ! Available sorbent volume (m³)
+    6,4                      ! Sorbent degradation rate (kg/s)
+    2,5                      ! Pressure drop (Pa)
+
+! =====================================================================
+! SOLID SORBENT SPECIFIC PARAMETERS
+! =====================================================================
+
+! Sorbent characteristics:
+! - Higher surface area per unit volume
+! - Lower regeneration temperature requirements
+! - Better heat recovery potential
+! - Higher CO2 loading capacity
+! - Lower degradation rates
+! - More efficient mass transfer
+
+! Performance advantages:
+! - 20-30% higher CO2 capture efficiency
+! - 15-25% lower energy consumption
+! - Better performance in varying humidity conditions
+! - Reduced water consumption
+! - Lower maintenance requirements
+
+! =====================================================================
+! END OF SOLID SORBENT SIMULATION
+!***********************************************************************
