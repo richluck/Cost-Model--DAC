@@ -1,0 +1,136 @@
+! TRNSYS CO2吸附系统 - 基础配置文件
+! 项目名称: CO2_Adsorption_System
+! 创建日期: 2024
+! 描述: 使用TRNSYS实现CO2吸附系统
+
+! ========================================
+! 系统参数设置
+! ========================================
+
+! 仿真参数
+SIMULATION_START_TIME = 0
+SIMULATION_END_TIME = 8760
+SIMULATION_TIME_STEP = 1
+CONVERGENCE_TOLERANCE = 0.01
+MAX_ITERATIONS = 50
+
+! 系统参数
+AIR_FLOW_RATE = 2000.0          ! 空气流量 (m³/h)
+ADSORPTION_CAPACITY = 0.2       ! 吸附容量 (kg CO2/kg 吸附剂)
+ADSORPTION_EFFICIENCY = 0.85    ! 吸附效率
+REGENERATION_TEMP = 100.0       ! 再生温度 (°C)
+REGENERATION_TIME = 3.0         ! 再生时间 (h)
+CO2_THRESHOLD = 500.0           ! CO2浓度阈值 (ppm)
+
+! ========================================
+! 组件定义
+! ========================================
+
+! Type 33: 气象数据
+TYPE 33
+PARAMETERS 1
+1    ! 气象数据文件路径
+INPUTS 0
+OUTPUTS 4
+! 输出: 1-干球温度, 2-相对湿度, 3-太阳辐射, 4-风速
+
+! Type 16: 空气湿度计算
+TYPE 16
+PARAMETERS 0
+INPUTS 2
+! 输入: 1-干球温度, 2-相对湿度
+OUTPUTS 4
+! 输出: 1-湿球温度, 2-湿度比, 3-焓值, 4-密度
+
+! Type 3: 风机
+TYPE 3
+PARAMETERS 3
+1.0     ! 风机效率
+200.0   ! 压降 (Pa)
+0.8     ! 流量系数
+INPUTS 1
+! 输入: 1-控制信号 (0-1)
+OUTPUTS 3
+! 输出: 1-实际流量, 2-功率消耗, 3-出口压力
+
+! Type 999: CO2吸附床 (自定义)
+TYPE 999
+PARAMETERS 5
+0.2     ! 吸附容量 (kg CO2/kg 吸附剂)
+0.85    ! 吸附效率
+3.0     ! 再生时间 (h)
+100.0   ! 再生温度 (°C)
+0.8     ! 饱和度阈值
+INPUTS 5
+! 输入: 1-空气流量, 2-空气温度, 3-湿度比, 4-CO2浓度, 5-再生温度
+OUTPUTS 5
+! 输出: 1-出口温度, 2-出口CO2浓度, 3-吸附速率, 4-饱和度, 5-再生状态
+
+! Type 65: 控制器
+TYPE 65
+PARAMETERS 4
+500.0   ! CO2浓度阈值 (ppm)
+0.8     ! 饱和度阈值
+1.0     ! 风机最大速度
+0.0     ! 风机最小速度
+INPUTS 3
+! 输入: 1-CO2浓度, 2-饱和度, 3-时间
+OUTPUTS 2
+! 输出: 1-风机控制信号, 2-再生控制信号
+
+! Type 14: 热泵 (再生热源)
+TYPE 14
+PARAMETERS 3
+100.0   ! 设定温度 (°C)
+5.0     ! 热泵功率 (kW)
+0.8     ! 热泵效率
+INPUTS 1
+! 输入: 1-控制信号 (0-1)
+OUTPUTS 2
+! 输出: 1-出口温度, 2-功率消耗
+
+! ========================================
+! 连接关系
+! ========================================
+
+! 气象数据 → 空气湿度计算
+CONNECT TYPE 33 OUTPUT 1 TO TYPE 16 INPUT 1
+CONNECT TYPE 33 OUTPUT 2 TO TYPE 16 INPUT 2
+
+! 控制器 → 风机
+CONNECT TYPE 65 OUTPUT 1 TO TYPE 3 INPUT 1
+
+! 风机 → CO2吸附床
+CONNECT TYPE 3 OUTPUT 1 TO TYPE 999 INPUT 1
+CONNECT TYPE 16 OUTPUT 1 TO TYPE 999 INPUT 2
+CONNECT TYPE 16 OUTPUT 2 TO TYPE 999 INPUT 3
+
+! CO2浓度反馈 → 控制器
+CONNECT TYPE 999 OUTPUT 2 TO TYPE 65 INPUT 1
+CONNECT TYPE 999 OUTPUT 4 TO TYPE 65 INPUT 2
+
+! 控制器 → 热泵
+CONNECT TYPE 65 OUTPUT 2 TO TYPE 14 INPUT 1
+
+! 热泵 → CO2吸附床
+CONNECT TYPE 14 OUTPUT 1 TO TYPE 999 INPUT 5
+
+! ========================================
+! 输出设置
+! ========================================
+
+! 主要输出变量
+OUTPUT VARIABLES
+1   ! 时间
+2   ! 室外温度
+3   ! 室外CO2浓度
+4   ! 净化后CO2浓度
+5   ! CO2去除效率
+6   ! 系统能耗
+7   ! 吸附剂饱和度
+8   ! 再生状态
+
+! 输出文件设置
+OUTPUT FILE = "CO2_Adsorption_Results.txt"
+OUTPUT FORMAT = "TABULAR"
+OUTPUT UNITS = "SI"

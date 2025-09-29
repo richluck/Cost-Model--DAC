@@ -1,45 +1,278 @@
-# DAC_Cost_Model
+# TRNSYS CO2吸附系统 - 使用说明和操作指南
 
-## Description
-Accompanying code for "Considering technology characteristics to project future costs of direct air capture".
+## 系统概述
+本系统使用TRNSYS软件实现CO2吸附功能，通过吸附剂捕获空气中的CO2，并通过热再生实现吸附剂的循环使用。
 
-You can cite all versions by using the DOI 10.5281/zenodo.10617769. This DOI represents all versions, and will always resolve to the latest one.
-
-### Dependencies
-The following are required to run the code: 
-- Python 3.8 or higher
-- numpy
-- pandas
-- [XlsxWriter](https://xlsxwriter.readthedocs.io/index.html)
-
-### Installing
-You can clone the repository and run the code locally using the CLI or a Python IDE. To install all dependencies, run the following command in the terminal:
-```bash
-pip install -r requirements.txt
+## 文件结构
+```
+CO2_Adsorption_System/
+├── CO2_Adsorption_System.trd          # 主项目文件
+├── Type999_CO2_Adsorber.f90           # CO2吸附床模型
+├── Type65_CO2_Controller.f90          # 系统控制器
+├── weather_data.txt                   # 气象数据文件
+├── co2_concentration_data.txt         # CO2浓度数据文件
+├── CO2_Adsorption_Results.txt         # 仿真结果文件
+└── README.md                          # 使用说明
 ```
 
-#### Running the Application
-The two main ways to run the program are: 
-1. `main_monte_carlo.py` - runs the Monte Carlo simulation
-2. `main_sensitivity_analysis.py` - runs the sensitivity analysis
+## 安装和配置
 
-## Authors and correspondence
-Katrin Sievert - katrin.sievert@gess.ethz.ch
+### 1. 软件要求
+- TRNSYS 18或更高版本
+- Fortran编译器（如Intel Fortran或GNU Fortran）
+- TRNSYS Studio
 
-## License
-The details of the license can be found in the [LICENSE](https://github.com/kfdsievert/Cost-Model--DAC/blob/main/LICENSE) file.
+### 2. 安装步骤
+1. 安装TRNSYS软件
+2. 安装Fortran编译器
+3. 配置TRNSYS环境变量
+4. 编译自定义Type文件
 
-Shield: [![CC BY-NC-SA 4.0][cc-by-nc-sa-shield]][cc-by-nc-sa]
+### 3. 编译自定义Type
+```bash
+# 编译CO2吸附床模型
+gfortran -c Type999_CO2_Adsorber.f90
+gfortran -c Type65_CO2_Controller.f90
 
-This work is licensed under a
-[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License][cc-by-nc-sa].
+# 链接到TRNSYS
+gfortran -shared -o Type999.dll Type999_CO2_Adsorber.o
+gfortran -shared -o Type65.dll Type65_CO2_Controller.o
+```
 
-[![CC BY-NC-SA 4.0][cc-by-nc-sa-image]][cc-by-nc-sa]
+## 数据文件准备
 
-[cc-by-nc-sa]: http://creativecommons.org/licenses/by-nc-sa/4.0/
-[cc-by-nc-sa-image]: https://licensebuttons.net/l/by-nc-sa/4.0/88x31.png
-[cc-by-nc-sa-shield]: https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg
+### 1. 气象数据文件 (weather_data.txt)
+```
+# 时间(h)  干球温度(°C)  相对湿度(%)  太阳辐射(W/m²)  风速(m/s)
+0          20.0          60.0         0.0             2.0
+1          19.5          62.0         0.0             1.8
+2          19.0          64.0         0.0             1.5
+...
+```
 
-## Important 
-- The code runs Monte Carlo simulations that may require significant processing time.
-- The code creates an output folder in the directory where it is run. All outputs are stored here.
+### 2. CO2浓度数据文件 (co2_concentration_data.txt)
+```
+# 时间(h)  CO2浓度(ppm)
+0         450.0
+1         460.0
+2         470.0
+...
+```
+
+## 系统操作
+
+### 1. 启动系统
+1. 打开TRNSYS Studio
+2. 加载项目文件 `CO2_Adsorption_System.trd`
+3. 检查所有组件连接
+4. 设置仿真参数
+5. 开始仿真
+
+### 2. 参数调整
+#### 主要参数
+- **空气流量**: 1000-5000 m³/h
+- **CO2浓度阈值**: 400-600 ppm
+- **再生温度**: 80-120°C
+- **再生时间**: 2-4小时
+- **吸附效率**: 0.7-0.9
+
+#### 参数优化建议
+- 根据实际应用场景调整CO2浓度阈值
+- 根据吸附剂特性调整再生参数
+- 根据能耗要求优化控制策略
+
+### 3. 系统监控
+#### 关键指标
+- CO2去除效率
+- 系统能耗
+- 吸附剂饱和度
+- 再生频率
+- 系统运行状态
+
+#### 监控方法
+- 实时查看仿真结果
+- 分析输出数据文件
+- 检查系统性能指标
+- 监控故障状态
+
+## 故障排除
+
+### 1. 常见问题
+#### 仿真不收敛
+- 检查时间步长设置
+- 调整收敛容差
+- 检查组件连接
+- 验证输入数据
+
+#### 结果异常
+- 检查参数设置
+- 验证数据文件格式
+- 检查组件逻辑
+- 分析输出结果
+
+#### 系统故障
+- 检查故障检测参数
+- 分析故障原因
+- 调整系统参数
+- 重新启动仿真
+
+### 2. 调试方法
+1. 使用TRNSYS调试模式
+2. 检查中间变量
+3. 分析组件输出
+4. 验证系统逻辑
+
+## 性能优化
+
+### 1. 系统优化策略
+#### 能耗优化
+- 优化风机控制策略
+- 调整再生参数
+- 实现智能控制
+- 考虑节能模式
+
+#### 效率优化
+- 选择高效吸附剂
+- 优化吸附床设计
+- 改进传质过程
+- 提高再生效率
+
+### 2. 控制策略优化
+#### 智能控制
+- 基于CO2浓度的自适应控制
+- 考虑时间因素的预测控制
+- 多目标优化控制
+- 故障自诊断控制
+
+#### 节能控制
+- 夜间节能模式
+- 低occupancy模式
+- 季节性调整
+- 负荷预测控制
+
+## 结果分析
+
+### 1. 输出文件说明
+#### CO2_Adsorption_Results.txt
+包含以下列：
+- 时间 (h)
+- 室外温度 (°C)
+- 室外CO2浓度 (ppm)
+- 净化后CO2浓度 (ppm)
+- CO2去除效率 (%)
+- 系统总能耗 (kWh)
+- 吸附剂饱和度 (%)
+- 再生状态
+- 风机功率 (kW)
+- 热泵功率 (kW)
+- 系统状态
+- 空气流量 (m³/h)
+
+### 2. 性能指标计算
+#### CO2去除效率
+```
+效率 = (输入CO2浓度 - 输出CO2浓度) / 输入CO2浓度 × 100%
+```
+
+#### 系统能耗
+```
+总能耗 = 风机能耗 + 热泵能耗 + 其他能耗
+```
+
+#### 吸附剂利用率
+```
+利用率 = 实际吸附量 / 最大吸附容量 × 100%
+```
+
+### 3. 结果分析工具
+- Excel数据分析
+- MATLAB数据处理
+- Python数据分析
+- TRNSYS后处理工具
+
+## 扩展功能
+
+### 1. 高级特性
+#### 多级吸附
+- 串联多个吸附床
+- 并联吸附系统
+- 分级再生策略
+- 热回收系统
+
+#### 智能控制
+- 机器学习控制
+- 神经网络优化
+- 模糊控制策略
+- 自适应控制
+
+### 2. 系统集成
+#### HVAC系统集成
+- 与空调系统集成
+- 与通风系统集成
+- 与热回收系统集成
+- 与能源管理系统集成
+
+#### 建筑自动化
+- 与BMS系统集成
+- 与传感器网络集成
+- 与物联网平台集成
+- 与云平台集成
+
+## 维护和保养
+
+### 1. 定期维护
+#### 日常检查
+- 系统运行状态
+- 关键参数监控
+- 故障检测
+- 性能评估
+
+#### 定期维护
+- 吸附剂更换
+- 系统清洁
+- 性能检测
+- 故障检查
+
+### 2. 维护计划
+- 每日：系统状态检查
+- 每周：性能数据收集
+- 每月：故障检查
+- 每季度：性能检测
+- 每年：系统大修
+
+## 技术支持
+
+### 1. 联系方式
+- 技术支持邮箱：support@trnsys-co2.com
+- 用户手册：查看TRNSYS官方文档
+- 在线帮助：访问TRNSYS官网
+- 社区论坛：参与TRNSYS用户社区
+
+### 2. 培训资源
+- TRNSYS基础培训
+- CO2吸附系统专项培训
+- 高级控制策略培训
+- 系统集成培训
+
+## 版本更新
+
+### 1. 当前版本：v1.0
+- 基础CO2吸附功能
+- 简单控制策略
+- 基本性能分析
+
+### 2. 计划更新
+- v1.1：增加多级吸附功能
+- v1.2：实现智能控制策略
+- v1.3：添加系统集成功能
+- v2.0：完整系统解决方案
+
+## 许可证和版权
+
+本系统基于TRNSYS软件开发，遵循相应的许可证条款。
+用户需要购买TRNSYS软件许可证才能使用本系统。
+
+## 免责声明
+
+本系统仅供学习和研究使用，用户需要根据实际应用场景进行适当的修改和优化。
+开发者不对系统在实际应用中的性能承担责任。

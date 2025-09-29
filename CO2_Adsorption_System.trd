@@ -1,0 +1,258 @@
+! TRNSYS CO2吸附系统 - 完整项目文件
+! 文件名: CO2_Adsorption_System.trd
+! 描述: 完整的CO2吸附系统TRNSYS项目
+
+! ========================================
+! 项目信息
+! ========================================
+PROJECT_NAME = "CO2_Adsorption_System"
+PROJECT_VERSION = "1.0"
+CREATION_DATE = "2024"
+DESCRIPTION = "TRNSYS CO2吸附系统实现"
+
+! ========================================
+! 仿真设置
+! ========================================
+SIMULATION_START_TIME = 0
+SIMULATION_END_TIME = 8760
+SIMULATION_TIME_STEP = 1
+CONVERGENCE_TOLERANCE = 0.01
+MAX_ITERATIONS = 50
+PRINT_FREQUENCY = 1
+
+! ========================================
+! 系统参数
+! ========================================
+! 空气处理参数
+AIR_FLOW_RATE = 2000.0          ! 空气流量 (m³/h)
+AIR_DENSITY = 1.2               ! 空气密度 (kg/m³)
+AIR_SPECIFIC_HEAT = 1005.0      ! 空气比热 (J/kg·K)
+
+! CO2吸附参数
+ADSORPTION_CAPACITY = 0.2       ! 吸附容量 (kg CO2/kg 吸附剂)
+ADSORPTION_EFFICIENCY = 0.85    ! 吸附效率
+MASS_TRANSFER_COEFF = 0.1       ! 传质系数
+EQUILIBRIUM_CONCENTRATION = 400.0 ! 平衡浓度 (ppm)
+
+! 再生参数
+REGENERATION_TEMP = 100.0       ! 再生温度 (°C)
+REGENERATION_TIME = 3.0         ! 再生时间 (h)
+COOLING_TIME = 1.0              ! 冷却时间 (h)
+SATURATION_THRESHOLD = 0.8      ! 饱和度阈值
+
+! 控制参数
+CO2_THRESHOLD = 500.0           ! CO2浓度阈值 (ppm)
+FAN_MAX_SPEED = 1.0             ! 风机最大速度
+FAN_MIN_SPEED = 0.0             ! 风机最小速度
+CONTROL_GAIN = 0.5              ! 控制增益
+
+! ========================================
+! 组件定义
+! ========================================
+
+! Type 33: 气象数据
+TYPE 33
+PARAMETERS 1
+"weather_data.txt"    ! 气象数据文件路径
+INPUTS 0
+OUTPUTS 4
+! 输出: 1-干球温度(°C), 2-相对湿度(%), 3-太阳辐射(W/m²), 4-风速(m/s)
+
+! Type 16: 空气湿度计算
+TYPE 16
+PARAMETERS 0
+INPUTS 2
+! 输入: 1-干球温度(°C), 2-相对湿度(%)
+OUTPUTS 4
+! 输出: 1-湿球温度(°C), 2-湿度比(kg/kg), 3-焓值(kJ/kg), 4-密度(kg/m³)
+
+! Type 3: 风机
+TYPE 3
+PARAMETERS 3
+0.8     ! 风机效率
+300.0   ! 压降 (Pa)
+1.0     ! 流量系数
+INPUTS 1
+! 输入: 1-控制信号 (0-1)
+OUTPUTS 3
+! 输出: 1-实际流量(m³/h), 2-功率消耗(kW), 3-出口压力(Pa)
+
+! Type 999: CO2吸附床 (自定义)
+TYPE 999
+PARAMETERS 5
+0.2     ! 吸附容量 (kg CO2/kg 吸附剂)
+0.85    ! 吸附效率
+3.0     ! 再生时间 (h)
+100.0   ! 再生温度 (°C)
+0.8     ! 饱和度阈值
+INPUTS 5
+! 输入: 1-空气流量(kg/h), 2-空气温度(°C), 3-湿度比(kg/kg), 4-CO2浓度(ppm), 5-再生温度(°C)
+OUTPUTS 10
+! 输出: 1-出口温度(°C), 2-出口CO2浓度(ppm), 3-吸附速率(kg/h), 4-饱和度, 5-再生状态
+!       6-冷却状态, 7-温度效应系数, 8-湿度效应系数, 9-流量效应系数, 10-传质系数
+
+! Type 65: 控制器
+TYPE 65
+PARAMETERS 4
+500.0   ! CO2浓度阈值 (ppm)
+0.8     ! 饱和度阈值
+1.0     ! 风机最大速度
+0.0     ! 风机最小速度
+INPUTS 3
+! 输入: 1-CO2浓度(ppm), 2-饱和度, 3-时间(h)
+OUTPUTS 10
+! 输出: 1-风机控制信号, 2-再生控制信号, 3-系统状态, 4-CO2浓度误差
+!       5-饱和度误差, 6-风机运行时间(h), 7-再生运行时间(h), 8-控制增益
+!       9-CO2阈值, 10-饱和度阈值
+
+! Type 14: 热泵 (再生热源)
+TYPE 14
+PARAMETERS 3
+100.0   ! 设定温度 (°C)
+8.0     ! 热泵功率 (kW)
+0.8     ! 热泵效率
+INPUTS 1
+! 输入: 1-控制信号 (0-1)
+OUTPUTS 2
+! 输出: 1-出口温度(°C), 2-功率消耗(kW)
+
+! Type 9: 数据读取器 (CO2浓度数据)
+TYPE 9
+PARAMETERS 1
+"co2_concentration_data.txt"  ! CO2浓度数据文件
+INPUTS 0
+OUTPUTS 1
+! 输出: 1-CO2浓度 (ppm)
+
+! ========================================
+! 连接关系
+! ========================================
+
+! 气象数据 → 空气湿度计算
+CONNECT TYPE 33 OUTPUT 1 TO TYPE 16 INPUT 1
+CONNECT TYPE 33 OUTPUT 2 TO TYPE 16 INPUT 2
+
+! 控制器 → 风机
+CONNECT TYPE 65 OUTPUT 1 TO TYPE 3 INPUT 1
+
+! 风机 → CO2吸附床
+CONNECT TYPE 3 OUTPUT 1 TO TYPE 999 INPUT 1
+CONNECT TYPE 16 OUTPUT 1 TO TYPE 999 INPUT 2
+CONNECT TYPE 16 OUTPUT 2 TO TYPE 999 INPUT 3
+
+! CO2浓度数据 → CO2吸附床
+CONNECT TYPE 9 OUTPUT 1 TO TYPE 999 INPUT 4
+
+! CO2浓度反馈 → 控制器
+CONNECT TYPE 999 OUTPUT 2 TO TYPE 65 INPUT 1
+CONNECT TYPE 999 OUTPUT 4 TO TYPE 65 INPUT 2
+
+! 控制器 → 热泵
+CONNECT TYPE 65 OUTPUT 2 TO TYPE 14 INPUT 1
+
+! 热泵 → CO2吸附床
+CONNECT TYPE 14 OUTPUT 1 TO TYPE 999 INPUT 5
+
+! ========================================
+! 输出设置
+! ========================================
+
+! 主要输出变量
+OUTPUT VARIABLES
+1   ! 时间 (h)
+2   ! 室外温度 (°C)
+3   ! 室外CO2浓度 (ppm)
+4   ! 净化后CO2浓度 (ppm)
+5   ! CO2去除效率 (%)
+6   ! 系统总能耗 (kWh)
+7   ! 吸附剂饱和度 (%)
+8   ! 再生状态 (0=吸附, 1=再生)
+9   ! 风机功率 (kW)
+10  ! 热泵功率 (kW)
+11  ! 系统状态 (0=停止, 1=运行, 2=故障)
+12  ! 空气流量 (m³/h)
+
+! 输出文件设置
+OUTPUT FILE = "CO2_Adsorption_Results.txt"
+OUTPUT FORMAT = "TABULAR"
+OUTPUT UNITS = "SI"
+OUTPUT PRECISION = 3
+
+! ========================================
+! 性能指标
+! ========================================
+
+! 系统性能指标
+PERFORMANCE_INDICATORS
+1   ! CO2去除效率 (%)
+2   ! 系统能耗 (kWh)
+3   ! 吸附剂利用率 (%)
+4   ! 系统运行时间 (h)
+5   ! 再生次数
+6   ! 平均CO2浓度 (ppm)
+7   ! 峰值CO2浓度 (ppm)
+8   ! 系统可靠性 (%)
+
+! ========================================
+! 优化目标
+! ========================================
+
+! 优化目标函数
+OPTIMIZATION_OBJECTIVE = "MINIMIZE_ENERGY_CONSUMPTION"
+OPTIMIZATION_CONSTRAINTS
+1   ! CO2去除效率 >= 80%
+2   ! 系统能耗 <= 1000 kWh/year
+3   ! 吸附剂饱和度 <= 90%
+4   ! 再生温度 >= 80°C
+
+! ========================================
+! 故障检测
+! ========================================
+
+! 故障检测参数
+FAULT_DETECTION
+1   ! CO2浓度异常检测
+2   ! 系统压力异常检测
+3   ! 温度异常检测
+4   ! 流量异常检测
+
+! 故障阈值
+FAULT_THRESHOLDS
+1   ! CO2浓度 > 1000 ppm
+2   ! 系统压力 > 1000 Pa
+3   ! 温度 > 150°C
+4   ! 流量 < 100 m³/h
+
+! ========================================
+! 维护计划
+! ========================================
+
+! 维护间隔
+MAINTENANCE_INTERVALS
+1   ! 吸附剂更换: 每2年
+2   ! 系统清洁: 每6个月
+3   ! 性能检测: 每3个月
+4   ! 故障检查: 每月
+
+! ========================================
+! 经济分析
+! ========================================
+
+! 成本参数
+COST_PARAMETERS
+1   ! 系统投资成本: $50,000
+2   ! 年运行成本: $5,000
+3   ! 维护成本: $2,000/year
+4   ! 电费: $0.12/kWh
+
+! 收益参数
+REVENUE_PARAMETERS
+1   ! CO2减排收益: $50/ton
+2   ! 健康效益: $10,000/year
+3   ! 能源节约: $3,000/year
+4   ! 环境效益: $5,000/year
+
+! ========================================
+! 结束
+! ========================================
+END_PROJECT
